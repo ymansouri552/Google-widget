@@ -70,18 +70,13 @@ class TaskListGlanceWidget : GlanceAppWidget() {
         val fontScale = prefs[WidgetConfigKeys.FONT_SCALE] ?: WidgetConfigKeys.FONT_SCALE_NORMAL
         val listFilter = prefs[WidgetConfigKeys.KEY_TASK_LIST].orEmpty()
 
-        // The previous frame stays on screen while the local read runs, but a
-        // cold placement has no previous frame. Say what is happening instead
-        // of flashing an empty list that looks like "no tasks".
-        provideContent {
-            TaskWidgetShell(context, opacity, fontScale) { theme, typography, _ ->
-                StatusView("Loading tasks", theme, typography)
-            }
-        }
-
+        // provideContent suspends until the Glance session closes, so it must
+        // be the last thing provideGlance does. Load first; the system keeps
+        // the previous frame while this runs.
         val result = withContext(Dispatchers.IO) {
             runCatching { TaskRepository(context).tasks.first() }
         }
+
         provideContent {
             TaskWidgetShell(context, opacity, fontScale) { theme, typography, surface ->
                 when {
