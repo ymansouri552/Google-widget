@@ -83,6 +83,7 @@ import com.googlewidget.calendar.widget.AgendaGlanceWidget
 import com.googlewidget.calendar.widget.NextUpGlanceWidget
 import com.googlewidget.calendar.widget.WeeklyCalendarGlanceWidget
 import com.googlewidget.calendar.widget.ThreeDayTimelineGlanceWidget
+import com.googlewidget.calendar.widget.TaskListGlanceWidget
 import com.googlewidget.calendar.widget.WidgetLiveState
 import com.googlewidget.calendar.widget.WidgetLiveStateHub
 import kotlinx.coroutines.Dispatchers
@@ -214,6 +215,7 @@ class WidgetConfigActivity : ComponentActivity() {
                     NextUpGlanceWidget().updateAll(this@WidgetConfigActivity)
                     WeeklyCalendarGlanceWidget().updateAll(this@WidgetConfigActivity)
                     ThreeDayTimelineGlanceWidget().updateAll(this@WidgetConfigActivity)
+                    TaskListGlanceWidget().updateAll(this@WidgetConfigActivity)
                 }
 
                 finishWithResult(RESULT_OK)

@@ -11,6 +11,8 @@ object WidgetConfigKeys {
     val BG_OPACITY = floatPreferencesKey("bg_opacity")
     val LOOKAHEAD_DAYS = intPreferencesKey("lookahead_days")
     val FONT_SCALE = stringPreferencesKey("font_scale")
+    /** Task widget: blank means all of today's tasks, otherwise one list name. */
+    val KEY_TASK_LIST = stringPreferencesKey("task_widget_list")
     val KEY_DAY_OFFSET = intPreferencesKey("day_offset")
     val KEY_WINDOW_START_HOUR = intPreferencesKey("window_start_hour")
 

@@ -14,6 +14,7 @@ import com.googlewidget.calendar.widget.AgendaGlanceWidget
 import com.googlewidget.calendar.widget.NextUpGlanceWidget
 import com.googlewidget.calendar.widget.WeeklyCalendarGlanceWidget
 import com.googlewidget.calendar.widget.ThreeDayTimelineGlanceWidget
+import com.googlewidget.calendar.widget.TaskListGlanceWidget
 import com.googlewidget.calendar.widget.WidgetClock
 import com.googlewidget.calendar.widget.WidgetPlacement
 import java.util.concurrent.TimeUnit
@@ -36,6 +37,7 @@ class CalendarSyncWorker(
                 NextUpGlanceWidget().updateAll(context)
                 WeeklyCalendarGlanceWidget().updateAll(context)
                 ThreeDayTimelineGlanceWidget().updateAll(context)
+                TaskListGlanceWidget().updateAll(context)
             }
 
             // Re-arm the observation chain for the next content change.

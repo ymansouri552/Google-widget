@@ -18,6 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.LowPriority
+import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -33,9 +36,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.googlewidget.calendar.data.TaskPriority
 import com.googlewidget.calendar.ui.theme.CalendarTheme
 
 /**
@@ -205,12 +210,72 @@ internal fun NeonChip(text: String, theme: CalendarTheme, modifier: Modifier = M
     }
 }
 
+/**
+ * The one checkbox used on Today and Notes: a rounded square that fills with
+ * the accent when done. Sharing it keeps the two task lists visually identical.
+ */
+@Composable
+internal fun NeonTaskCheckbox(
+    checked: Boolean,
+    theme: CalendarTheme,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier
+            .size(44.dp)
+            .clickable(
+                role = Role.Checkbox,
+                onClickLabel = if (checked) "Mark as not done" else "Mark as done",
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier.size(22.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .then(if (checked) Modifier.background(neonAccent(theme)) else Modifier)
+                .then(
+                    if (checked) Modifier
+                    else Modifier.border(1.5.dp, theme.sub, RoundedCornerShape(7.dp))
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (checked) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Priority is encoded as one small, labelled glyph so it never relies on color alone. */
+@Composable
+internal fun NeonPriorityMark(priority: TaskPriority, theme: CalendarTheme) {
+    when (priority) {
+        TaskPriority.HIGH -> Icon(
+            Icons.Default.PriorityHigh, "High priority",
+            tint = theme.todayCircleBg, modifier = Modifier.size(16.dp)
+        )
+        TaskPriority.LOW -> Icon(
+            Icons.Default.LowPriority, "Low priority",
+            tint = theme.sub, modifier = Modifier.size(16.dp)
+        )
+        TaskPriority.NORMAL -> Unit
+    }
+}
+
 @Composable
 internal fun NeonSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     theme: CalendarTheme,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    placeholder: String = "Search events and tasks"
 ) {
     Box(
         modifier
@@ -238,7 +303,7 @@ internal fun NeonSearchField(
                 decorationBox = { inner ->
                     if (value.isEmpty()) {
                         Text(
-                            "Search events and tasks",
+                            placeholder,
                             color = theme.sub,
                             fontSize = 14.sp,
                             maxLines = 1

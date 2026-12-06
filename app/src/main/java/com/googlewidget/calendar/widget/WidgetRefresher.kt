@@ -20,5 +20,6 @@ object WidgetRefresher {
         NextUpGlanceWidget().updateAll(context)
         WeeklyCalendarGlanceWidget().updateAll(context)
         ThreeDayTimelineGlanceWidget().updateAll(context)
+        TaskListGlanceWidget().updateAll(context)
     }
 }

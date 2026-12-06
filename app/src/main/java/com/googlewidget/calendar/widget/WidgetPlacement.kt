@@ -16,7 +16,8 @@ object WidgetPlacement {
         AgendaGlanceWidgetReceiver::class,
         NextUpGlanceWidgetReceiver::class,
         WeeklyCalendarWidgetReceiver::class,
-        ThreeDayTimelineWidgetReceiver::class
+        ThreeDayTimelineWidgetReceiver::class,
+        TaskListGlanceWidgetReceiver::class
     )
 
     fun isPlaced(context: Context, receiverClass: Class<*>): Boolean {

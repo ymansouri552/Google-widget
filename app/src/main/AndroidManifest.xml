@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
@@ -17,7 +18,8 @@
         <!-- Main Companion Activity -->
         <activity
             android:name=".ui.MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -29,6 +31,12 @@
             android:name=".ui.ThemeActivity"
             android:exported="false"
             android:label="@string/theme_screen_title" />
+
+        <!-- Tasks Widget Configuration Activity -->
+        <activity
+            android:name=".ui.TaskWidgetConfigActivity"
+            android:exported="false"
+            android:label="@string/task_widget_config_title" />
 
         <!-- Widget Configuration Activity -->
         <activity
@@ -96,6 +104,38 @@
         <receiver
             android:name=".sync.TimelineRefreshReceiver"
             android:exported="false" />
+
+        <!-- Task checklist widget -->
+        <receiver
+            android:name=".widget.TaskListGlanceWidgetReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/task_list_widget_info" />
+        </receiver>
+
+        <!-- Per-task reminder, one alarm for each task with a saved reminder time. -->
+        <receiver
+            android:name=".sync.TaskReminderReceiver"
+            android:exported="false" />
+
+        <!-- Opt-in morning task count. System broadcasts re-arm the one-shot alarm. -->
+        <receiver
+            android:name=".sync.DailyTaskReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.googlewidget.calendar.REMIND_DAILY_TASKS" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- System & Calendar Changes Receiver -->
         <receiver

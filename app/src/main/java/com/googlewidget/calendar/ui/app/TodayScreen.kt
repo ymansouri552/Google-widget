@@ -23,8 +23,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.googlewidget.calendar.data.CalendarEvent
 import com.googlewidget.calendar.data.CalendarRepository
 import com.googlewidget.calendar.data.TaskItem
+import com.googlewidget.calendar.data.TaskRecurrence
 import com.googlewidget.calendar.ui.theme.LocalCalendarTheme
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -74,6 +75,7 @@ fun TodayScreen(
     modifier: Modifier,
     events: List<CalendarEvent>,
     tasks: List<TaskItem>,
+    displayName: String,
     today: LocalDate,
     isLoading: Boolean,
     errorMessage: String?,
@@ -83,6 +85,7 @@ fun TodayScreen(
     onSettings: () -> Unit,
     onToggleTask: (String) -> Unit,
     onDeleteTask: (String) -> Unit,
+    onArchiveTask: (String) -> Unit,
     onEditTask: (TaskItem) -> Unit,
     onSeeAll: () -> Unit,
     onRefresh: () -> Unit,
@@ -105,7 +108,9 @@ fun TodayScreen(
     val dayEvents = events.filter { CalendarRepository.getEventLocalDate(it) == today }
     val futureEvents = events.filter { it.end > now }.sortedBy { it.begin }
     val upcoming = futureEvents.firstOrNull()
-    val todayTasks = tasks.filter { it.dueDate == today.toString() || it.dueDate == null }
+    val todayTasks = tasks.filter {
+        !it.archived && (it.dueDate == today.toString() || it.dueDate == null)
+    }
     val doneCount = todayTasks.count { it.done }
     val matchingTasks = todayTasks.filter {
         query.isBlank() || it.title.contains(query, true) || it.note.contains(query, true)
@@ -114,6 +119,8 @@ fun TodayScreen(
         query.isBlank() || it.title.contains(query, true) || it.location.orEmpty().contains(query, true)
     }
 
+    val name = displayName.trim()
+    val avatarLabel = name.firstOrNull()?.uppercaseChar()?.toString() ?: "Y"
     val greeting = when (LocalTime.now().hour) {
         in 5..11 -> "Good morning,"
         in 12..17 -> "Good afternoon,"
@@ -130,11 +137,11 @@ fun TodayScreen(
         item {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                NeonAvatar(theme = theme, label = "A")
+                NeonAvatar(theme = theme, label = avatarLabel)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(greeting, color = theme.sub, fontSize = 13.sp)
-                    Text("Alisia", color = theme.text, fontSize = 20.sp,
+                    Text(if (name.isBlank()) "there" else name, color = theme.text, fontSize = 20.sp,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 }
                 Box {
@@ -329,6 +336,7 @@ fun TodayScreen(
                 TaskRow(task, theme,
                     { onToggleTask(task.id) },
                     { onDeleteTask(task.id) },
+                    { onArchiveTask(task.id) },
                     { onEditTask(task) })
             }
         }
@@ -423,6 +431,7 @@ private fun TaskRow(
     theme: com.googlewidget.calendar.ui.theme.CalendarTheme,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
+    onArchive: () -> Unit,
     onEdit: () -> Unit
 ) {
     Row(
@@ -430,42 +439,53 @@ private fun TaskRow(
             .clip(RoundedCornerShape(14.dp))
             .background(theme.chipBg.copy(alpha = 0.55f))
             .clickable(onClick = onEdit)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = 10.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier.size(40.dp).clickable(onClick = onToggle),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                Modifier.size(22.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .then(if (task.done) Modifier.background(neonAccent(theme)) else Modifier)
-                    .then(
-                        if (task.done) Modifier
-                        else Modifier.border(1.5.dp, theme.sub, RoundedCornerShape(7.dp))
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (task.done) Icon(Icons.Default.Check, "Done", tint = Color.White,
-                    modifier = Modifier.size(15.dp))
-            }
-        }
-        Spacer(Modifier.width(13.dp))
+        NeonTaskCheckbox(checked = task.done, theme = theme, onClick = onToggle)
+        Spacer(Modifier.width(7.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                task.title,
-                color = if (task.done) theme.sub else theme.text,
-                fontSize = 14.sp,
-                textDecoration = if (task.done) TextDecoration.LineThrough else null,
-                maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
-            val detail = listOfNotNull(task.note.ifBlank { null }, task.dueDate).joinToString("  ·  ")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    task.title,
+                    modifier = Modifier.weight(1f),
+                    color = if (task.done) theme.sub else theme.text,
+                    fontSize = 14.sp,
+                    textDecoration = if (task.done) TextDecoration.LineThrough else null,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                NeonPriorityMark(task.priority, theme)
+            }
+            val repeat = when (task.recurrence) {
+                TaskRecurrence.NONE -> null
+                TaskRecurrence.DAILY -> "Repeats daily"
+                TaskRecurrence.WEEKLY -> "Repeats weekly"
+                TaskRecurrence.MONTHLY -> "Repeats monthly"
+            }
+            val detail = listOfNotNull(
+                task.note.ifBlank { null },
+                task.dueDate,
+                task.listName.ifBlank { null },
+                repeat,
+                if (task.done) task.completedAt?.let {
+                    java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault())
+                        .toLocalDate()
+                        .format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
+                        .let { date -> "Done $date" }
+                } else null
+            ).joinToString("  ·  ")
             if (detail.isNotBlank()) NeonCaption(detail, theme)
         }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Default.Delete, "Delete task", tint = theme.sub,
-                modifier = Modifier.size(18.dp))
+        if (task.done) {
+            IconButton(onClick = onArchive) {
+                Icon(Icons.Default.Archive, "Archive task", tint = theme.sub,
+                    modifier = Modifier.size(18.dp))
+            }
+        } else {
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, "Delete task", tint = theme.sub,
+                    modifier = Modifier.size(18.dp))
+            }
         }
     }
 }

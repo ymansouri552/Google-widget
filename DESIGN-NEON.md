@@ -36,6 +36,7 @@ Reading this as a companion-app dashboard for someone checking their day at a gl
 - Hour grid and absolute event blocks: time is spatial on the Calendar screen, so position carries the information a list would lose.
 - Free-slot CTA: points at a real gap between meetings and opens the system event editor with that time prefilled.
 - Initial avatar and calendar glyph: honest placeholders. No profile photo or invented brand mark was generated.
+- White check notification glyph: Android requires a small icon for any notification. A plain check states the reminder's subject without inventing a logo.
 
 ## Where it lives
 
@@ -50,9 +51,25 @@ Reading this as a companion-app dashboard for someone checking their day at a gl
 | Bottom bar, gradient, chips, field, avatar | `ui/app/NeonDesign.kt` |
 | Screen shell and background | `ui/app/AppShell.kt` |
 
+## Task rows
+
+`NeonTaskCheckbox` is the single checkbox used on both Today and Notes. A 22dp rounded square fills with the reserved violet accent when done, so completion reads the same wherever tasks appear. The 44dp hit box keeps the target thumb-sized. Finished rows drop to 0.35 alpha and strike the title: that carries the "finished" state without adding another color. Archive and Restore are icon actions on the row itself, so a task can leave the active list without being deleted. All actions use theme tokens; no second palette is introduced.
+
+Priority stays out of the color system: High and Low use the labelled Priority High and Low Priority glyphs, and Normal shows nothing. That keeps the violet accent exclusive to completion and the one primary action. The same rounded-square checkbox ticks off steps inside an expanded row, so a checklist reads as part of the same task rather than a second component. Search reuses the one search field with a task-specific hint, and the sort switch is a plain text button rather than another chip in the already long filter strip.
+
+Status and list are separate questions, so they get separate chip rows instead of one merged set of ambiguous labels. "Inbox" is a text label for a blank list, not a new color or badge. Repeat rules appear as plain text in the detail line because a glyph would add a fourth meaning to an already busy row. Undo lives in the snackbar because it is a temporary action, not a persistent control: it never adds another button to the task row.
+
+Manual ordering reveals its up and down arrows only while manual sort is active. Adding them to the default row would give every task two controls nobody needs. History is its own filter rather than a second sort of the Completed view, so the word says what the list contains: a chronological log with the completion date on each entry. The same date is appended to finished rows everywhere, making the state readable without relying on the dimming alone.
+
+## Tasks widget
+
+The widget answers one question: what is left today. Active tasks come first and completed ones follow, dimmed and struck through, so a glance lands on the next action instead of a mixed list. The header count and the ten-segment progress track are the only emphasis on the surface. The violet accent marks exactly two things, the checked box and the progress already made, matching its role in the app.
+
+Every color comes from `WidgetThemeHelper` reading the shared `CalendarTheme`, so the three earlier looks plus Glass and Auto apply without a second palette or a widget-specific theme. The preview vector uses the Neon Purple tokens as a real sample of that look. The widget has no decorative stripe, badge, glow or illustration: each row is only a checkbox, a title and its detail line. The short-height layout drops detail rather than clipping it, and an explicit `+N more` preserves the boundary between the widget and the full list.
+
 ## Real data, no placeholders
 
-Counts, task rows, event titles, times, dots and the free slot all come from `CalendarRepository`, `TaskRepository` and `CalendarVisibilityRepository`. The greeting name is the concept's persona label, not a claimed account identity. Empty, loading, permission-denied and error states are present on Today and Calendar.
+Counts, task rows, event titles, times, dots and the free slot all come from `CalendarRepository`, `TaskRepository` and `CalendarVisibilityRepository`. The greeting name is set by the user in Profile and defaults to a generic greeting, so no account identity is read or invented. The daily reminder counts the same tasks Today shows. Empty, loading, permission-denied and error states are present on Today and Calendar; Notes has per-filter empty states plus loading and DataStore error states.
 
 ## Verification
 

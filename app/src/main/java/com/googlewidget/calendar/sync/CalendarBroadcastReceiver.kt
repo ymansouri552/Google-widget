@@ -10,6 +10,7 @@ import com.googlewidget.calendar.widget.NextUpGlanceWidget
 import com.googlewidget.calendar.widget.ThreeDayNavigation
 import com.googlewidget.calendar.widget.WeeklyCalendarGlanceWidget
 import com.googlewidget.calendar.widget.ThreeDayTimelineGlanceWidget
+import com.googlewidget.calendar.widget.TaskListGlanceWidget
 import com.googlewidget.calendar.widget.WeeklyNavigation
 import com.googlewidget.calendar.widget.WidgetClock
 import com.googlewidget.calendar.widget.WidgetPlacement
@@ -39,10 +40,12 @@ class CalendarBroadcastReceiver : BroadcastReceiver() {
                     NextUpGlanceWidget().updateAll(context)
                     WeeklyCalendarGlanceWidget().updateAll(context)
                     ThreeDayTimelineGlanceWidget().updateAll(context)
+                    TaskListGlanceWidget().updateAll(context)
                 }
 
                 // Keep the content-change observation chain armed.
                 CalendarSyncWorker.enqueue(context)
+                TaskReminderScheduler.rescheduleAll(context)
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {

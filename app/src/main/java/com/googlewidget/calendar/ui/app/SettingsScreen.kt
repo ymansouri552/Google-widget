@@ -1,5 +1,11 @@
 package com.googlewidget.calendar.ui.app
 
+import android.Manifest
+import android.app.TimePickerDialog
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,16 +27,26 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.googlewidget.calendar.data.CalendarAccount
+import com.googlewidget.calendar.data.TaskReminderSettings
 import com.googlewidget.calendar.ui.theme.LocalCalendarTheme
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -37,19 +54,135 @@ fun SettingsScreen(
     calendars: List<CalendarAccount>,
     disabledCalendarIds: Set<Long>,
     hasPermission: Boolean,
+    displayName: String,
+    reminderSettings: TaskReminderSettings,
+    onSaveName: (String) -> Unit,
+    onReminderToggle: (Boolean) -> Unit,
+    onReminderTime: (Int, Int) -> Unit,
+    onNotificationPermissionResult: (Boolean) -> Unit,
+    onNotificationSettings: () -> Unit,
     onTheme: () -> Unit,
     onGrant: () -> Unit,
     onSettings: () -> Unit,
     onToggleCalendar: (Long) -> Unit,
     onShowAllCalendars: () -> Unit
 ) {
+    val context = LocalContext.current
     val theme = LocalCalendarTheme.current
     val shownCount = calendars.count { it.id !in disabledCalendarIds }
+    var nameInput by remember(displayName) { mutableStateOf(displayName) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        onNotificationPermissionResult(granted)
+        if (granted) onReminderToggle(true)
+    }
+
+    fun setReminder(enabled: Boolean) {
+        if (!enabled) {
+            onReminderToggle(false)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onReminderToggle(true)
+        }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = theme.todayCol),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Your name", color = theme.text, fontSize = 16.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Shown in the greeting on Today. Leave empty for a generic greeting.",
+                        color = theme.sub, fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = nameInput, onValueChange = { nameInput = it },
+                        label = { Text("Display name") }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(onClick = { onSaveName(nameInput) }) { Text("Save name") }
+                        if (displayName.isNotBlank()) {
+                            TextButton(modifier = Modifier.heightIn(min = 44.dp), onClick = {
+                                nameInput = ""
+                                onSaveName("")
+                            }) { Text("Clear") }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = theme.todayCol),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Daily task reminder", color = theme.text, fontSize = 16.sp,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                            Spacer(Modifier.height(4.dp))
+                            Text("A morning count of the tasks still open for today.",
+                                color = theme.sub, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = reminderSettings.enabled,
+                            onCheckedChange = { setReminder(it) }
+                        )
+                    }
+                    if (reminderSettings.enabled) {
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Remind at", color = theme.sub, fontSize = 13.sp)
+                            Spacer(Modifier.width(10.dp))
+                            TextButton(modifier = Modifier.heightIn(min = 44.dp), onClick = {
+                                TimePickerDialog(
+                                    context,
+                                    { _, hour, minute -> onReminderTime(hour, minute) },
+                                    reminderSettings.hour, reminderSettings.minute, false
+                                ).show()
+                            }) {
+                                Text(
+                                    String.format(
+                                        Locale.getDefault(), "%02d:%02d",
+                                        reminderSettings.hour, reminderSettings.minute
+                                    ),
+                                    fontSize = 14.sp
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            TextButton(modifier = Modifier.heightIn(min = 44.dp), onClick = onNotificationSettings) { Text("Notification settings") }
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             Card(colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -57,7 +190,7 @@ fun SettingsScreen(
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Appearance", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
-                    Text("One palette for the app and all four widgets.",
+                    Text("One palette for the app and all five widgets.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(6.dp))
@@ -85,7 +218,7 @@ fun SettingsScreen(
                     if (!hasPermission) {
                         Spacer(Modifier.height(12.dp))
                         Button(onClick = onGrant) { Text("Grant permission") }
-                        TextButton(onClick = onSettings) { Text("Open app settings") }
+                        TextButton(modifier = Modifier.heightIn(min = 44.dp), onClick = onSettings) { Text("Open app settings") }
                     }
                 }
             }
@@ -100,7 +233,7 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (disabledCalendarIds.isNotEmpty()) {
-                    TextButton(onClick = onShowAllCalendars) { Text("Show all") }
+                    TextButton(modifier = Modifier.heightIn(min = 44.dp), onClick = onShowAllCalendars) { Text("Show all") }
                 }
             }
         }

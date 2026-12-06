@@ -26,4 +26,19 @@
     <string name="lookahead_days">Lookahead Range</string>
     <string name="font_size">Font Size</string>
     <string name="save_widget">Save Widget</string>
+    <string name="daily_reminder_channel_name">Daily task reminder</string>
+    <string name="daily_reminder_channel_description">A morning count of the tasks still open for today.</string>
+    <string name="daily_reminder_title">Tasks for today</string>
+    <string name="daily_reminder_all_clear">All clear for today.</string>
+    <plurals name="daily_reminder_open_tasks">
+        <item quantity="one">%d task still open today.</item>
+        <item quantity="other">%d tasks still open today.</item>
+    </plurals>
+    <string name="task_reminder_channel_name">Task reminders</string>
+    <string name="task_reminder_channel_description">Reminders you set on individual tasks.</string>
+    <string name="task_reminder_title">Task reminder</string>
+    <string name="task_reminder_message">Time for: %1$s</string>
+    <string name="task_widget_name">Tasks</string>
+    <string name="task_widget_description">Check off tasks for today without opening the app</string>
+    <string name="task_widget_config_title">Configure Tasks widget</string>
 </resources>
